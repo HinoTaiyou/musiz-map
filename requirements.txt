@@ -1,0 +1,3 @@
+streamlit>=1.65
+pydeck>=0.9.3
+requests>=2.32
