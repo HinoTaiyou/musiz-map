@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <style>
+    html, body, #map { margin: 0; height: 100%; width: 100%; background: #e7eef2; }
+    .maplibregl-ctrl-attrib { font-size: 10px; }
+    .here-btn.maplibregl-ctrl-group {
+      border: 0; border-radius: 999px; overflow: hidden;
+      box-shadow: 0 2px 10px rgba(22, 50, 74, 0.28);
+    }
+    .here-btn button {
+      width: 46px; height: 46px; border: 0; border-radius: 999px;
+      background: #ffffff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .here-btn button:hover { background: #f3f8fc; }
+    .here-mark { display: flex; flex-direction: column; align-items: center; }
+    .here-mark .dot {
+      width: 16px; height: 16px; border-radius: 99px; background: #1b7fbf;
+      border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(27, 127, 191, 0.28);
+    }
+    .here-mark .name {
+      margin-top: 6px; padding: 2px 8px; border-radius: 999px;
+      background: #16324a; color: #fff; font-size: 11px; font-weight: 700;
+      white-space: nowrap;
+    }
+    .here-note {
+      position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+      z-index: 5; max-width: 90%; padding: 6px 10px; border-radius: 999px;
+      background: rgba(22, 50, 74, 0.92); color: #fff; font-size: 12px; font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script>
+    const STYLE = "https://tiles.openfreemap.org/styles/liberty";
+    const JAPANESE = ["coalesce", ["get", "name:ja"], ["get", "name:nonlatin"], ["get", "name"], ["get", "name:latin"], ["get", "name:en"]];
+    const SCENIC = ["park", "garden", "playground", "nature_reserve", "attraction", "museum", "gallery", "viewpoint", "zoo", "aquarium", "place_of_worship", "castle", "beach", "peak", "stadium", "swimming_pool"];
+    const PLACE_LAYERS = [
+      "musiz-place-label", "musiz-peak-label",
+      "poi_r1", "poi_r7", "poi_r20", "poi_transit",
+      "water_name_point_label", "water_name_line_label", "waterway_line_label",
+      "airport", "label_other", "label_village", "label_town"
+    ];
+    const ROAD_LAYERS = ["highway-name-path", "highway-name-minor", "highway-name-major"];
+
+    let map = null;
+    let ready = false;
+    let seenMove = null;
+    let pinMarker = null;
+    let extras = [];
+    let latest = null;
+    let clickSerial = 0;
+
+    function send(type, extra) {
+      window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, extra || {}), "*");
+    }
+
+    function labelName(props) {
+      const values = ["name:ja", "name:nonlatin", "name", "name:latin", "name:en", "name_en"]
+        .map((key) => String((props && props[key]) || "").trim())
+        .filter(Boolean);
+      return values.find((text) => /[\u3040-\u30ff\u3400-\u9fff]/.test(text)) || values[0] || "";
+    }
+
+    function liveLayers(ids) {
+      return ids.filter((id) => map.getLayer(id));
+    }
+
+    function pickLabel(point) {
+      const pad = 14;
+      const box = [[point.x - pad, point.y - pad], [point.x + pad, point.y + pad]];
+      const places = liveLayers(PLACE_LAYERS);
+      const roads = liveLayers(ROAD_LAYERS);
+      const hits = places.length ? map.queryRenderedFeatures(box, { layers: places }) : [];
+      const features = hits.length ? hits : (roads.length ? map.queryRenderedFeatures(box, { layers: roads }) : []);
+      return features.find((feature) => labelName(feature.properties || {})) || null;
+    }
+
+    function useJapaneseLabels() {
+      const layers = (map.getStyle() && map.getStyle().layers) || [];
+      layers.forEach((layer) => {
+        if (layer.type !== "symbol" || layer.id.indexOf("shield") >= 0) return;
+        if (map.getLayoutProperty(layer.id, "text-field") == null) return;
+        map.setLayoutProperty(layer.id, "text-field", JAPANESE);
+      });
+    }
+
+    function hideScenicFromGenericPois() {
+      ["poi_r1", "poi_r7", "poi_r20"].forEach((id) => {
+        if (!map.getLayer(id)) return;
+        const existing = map.getFilter(id);
+        const exclude = ["!", ["in", ["get", "class"], ["literal", SCENIC]]];
+        map.setFilter(id, existing ? ["all", existing, exclude] : exclude);
+      });
+    }
+
+    function addPlaceLabels() {
+      const fontValue = map.getLayoutProperty("poi_r1", "text-font");
+      const font = Array.isArray(fontValue) ? fontValue : ["Noto Sans Regular"];
+      hideScenicFromGenericPois();
+      if (!map.getLayer("musiz-place-label")) {
+        map.addLayer({
+          id: "musiz-place-label",
+          type: "symbol",
+          source: "openmaptiles",
+          "source-layer": "poi",
+          minzoom: 14,
+          filter: ["all",
+            ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false],
+            ["in", ["get", "class"], ["literal", SCENIC]],
+            ["any", ["has", "name:ja"], ["has", "name"], ["has", "name:nonlatin"]]
+          ],
+          layout: {
+            "text-field": JAPANESE,
+            "text-font": font,
+            "text-size": ["interpolate", ["linear"], ["zoom"], 14, 12, 17, 15],
+            "text-padding": 2,
+            "text-anchor": "top",
+            "text-offset": [0, 0.3],
+            "symbol-sort-key": ["get", "rank"]
+          },
+          paint: {
+            "text-color": "#1f7a4d",
+            "text-halo-color": "#f7fbf8",
+            "text-halo-width": 1.6
+          }
+        });
+      }
+      if (!map.getLayer("musiz-peak-label")) {
+        map.addLayer({
+          id: "musiz-peak-label",
+          type: "symbol",
+          source: "openmaptiles",
+          "source-layer": "mountain_peak",
+          minzoom: 11,
+          filter: ["any", ["has", "name:ja"], ["has", "name"]],
+          layout: {
+            "text-field": JAPANESE,
+            "text-font": font,
+            "text-size": 13,
+            "text-anchor": "top",
+            "text-offset": [0, 0.5]
+          },
+          paint: {
+            "text-color": "#8a5a2f",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.4
+          }
+        });
+      }
+    }
+
+    function drawPin(pin) {
+      if (pinMarker) {
+        pinMarker.remove();
+        pinMarker = null;
+      }
+      if (!pin || pin.lat == null || pin.lon == null) return;
+      pinMarker = new maplibregl.Marker({ color: "#d64545" })
+        .setLngLat([Number(pin.lon), Number(pin.lat)])
+        .setPopup(new maplibregl.Popup({ offset: 28, closeButton: false }).setText(String(pin.name || "")))
+        .addTo(map);
+      if (pin.name) pinMarker.togglePopup();
+    }
+
+    function drawExtras(args) {
+      extras.forEach((marker) => marker.remove());
+      extras = [];
+      (args.favorites || []).forEach((place) => {
+        if (place.lat == null || place.lon == null) return;
+        const dot = document.createElement("div");
+        dot.style.cssText = "width:10px;height:10px;border-radius:99px;background:#1b7fbf;border:2px solid #fff;";
+        extras.push(new maplibregl.Marker({ element: dot }).setLngLat([Number(place.lon), Number(place.lat)]).addTo(map));
+      });
+      if (args.here && args.here.lat != null) {
+        const here = document.createElement("div");
+        here.className = "here-mark";
+        here.innerHTML = '<div class="dot"></div><div class="name">現在地</div>';
+        extras.push(new maplibregl.Marker({ element: here, anchor: "top" }).setLngLat([Number(args.here.lon), Number(args.here.lat)]).addTo(map));
+      }
+    }
+
+    function hereNote(text) {
+      let note = document.getElementById("here-note");
+      if (!note) {
+        note = document.createElement("div");
+        note.id = "here-note";
+        note.className = "here-note";
+        document.body.appendChild(note);
+      }
+      note.textContent = text;
+      return note;
+    }
+
+    function askHere(button) {
+      const geo = navigator.geolocation;
+      if (!geo) {
+        hereNote("このブラウザは位置情報に対応していません");
+        return;
+      }
+      button.disabled = true;
+      hereNote("位置を確認しています");
+      geo.getCurrentPosition((pos) => {
+        const top = window.parent || window;
+        const url = new URL(top.location.href);
+        url.searchParams.set("lat", String(pos.coords.latitude));
+        url.searchParams.set("lon", String(pos.coords.longitude));
+        url.searchParams.set("goto", "1");
+        url.searchParams.delete("loc");
+        top.location.assign(url.toString());
+      }, (err) => {
+        button.disabled = false;
+        hereNote(err && err.code === 1
+          ? "位置情報の許可が必要です"
+          : "位置が取れません。SafariかChromeで開いて、許可してください");
+      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+    }
+
+    function hereControl() {
+      return {
+        onAdd() {
+          const wrap = document.createElement("div");
+          wrap.className = "maplibregl-ctrl maplibregl-ctrl-group here-btn";
+          const button = document.createElement("button");
+          button.type = "button";
+          button.title = "現在地";
+          button.setAttribute("aria-label", "現在地");
+          button.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3.1" fill="#1b7fbf"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#1b7fbf" stroke-width="2"/><path d="M12 2.2v2.3M12 19.5v2.3M2.2 12h2.3M19.5 12h2.3" stroke="#1b7fbf" stroke-width="2" stroke-linecap="round"/></svg>';
+          button.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            askHere(button);
+          });
+          wrap.appendChild(button);
+          return wrap;
+        },
+        onRemove(controlMap) {
+          const node = controlMap.getContainer().querySelector(".here-btn");
+          if (node) node.remove();
+        }
+      };
+    }
+
+    function applyArgs(args) {
+      if (!ready) return;
+      const move = Number(args.move || 0);
+      if (seenMove === null || move !== seenMove) {
+        seenMove = move;
+        map.jumpTo({ center: [Number(args.lon), Number(args.lat)], zoom: Number(args.zoom || 15) });
+      }
+      drawPin(args.pin);
+      drawExtras(args);
+    }
+
+    function createMap(args) {
+      map = new maplibregl.Map({
+        container: "map",
+        style: STYLE,
+        center: [Number(args.lon), Number(args.lat)],
+        zoom: Number(args.zoom || 15),
+        attributionControl: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+      });
+      window.__musizMap = map;
+      window.__musizPick = pickLabel;
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+      map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
+      map.addControl(hereControl(), "bottom-right");
+      map.on("load", () => {
+        useJapaneseLabels();
+        addPlaceLabels();
+        ready = true;
+        seenMove = null;
+        applyArgs(latest || args);
+      });
+      map.on("mousemove", (event) => {
+        map.getCanvas().style.cursor = pickLabel(event.point) ? "pointer" : "";
+      });
+      map.on("click", (event) => {
+        const feature = pickLabel(event.point);
+        if (!feature) return;
+        const props = feature.properties || {};
+        const name = labelName(props);
+        const point = feature.geometry && feature.geometry.type === "Point"
+          ? feature.geometry.coordinates
+          : [event.lngLat.lng, event.lngLat.lat];
+        clickSerial += 1;
+        const pin = { name: name, lon: point[0], lat: point[1] };
+        drawPin(pin);
+        send("streamlit:setComponentValue", {
+          dataType: "json",
+          value: {
+            id: clickSerial,
+            name: name,
+            lat: point[1],
+            lon: point[0],
+            kind: props.class || "",
+            subclass: props.subclass || "",
+            layer: feature.layer.id
+          }
+        });
+      });
+    }
+
+    window.addEventListener("message", (event) => {
+      const data = event.data || {};
+      if (data.type !== "streamlit:render") return;
+      latest = data.args || {};
+      send("streamlit:setFrameHeight", { height: Number(latest.height) || 560 });
+      if (!map) createMap(latest);
+      else applyArgs(latest);
+    });
+
+    send("streamlit:componentReady", { apiVersion: 1 });
+    send("streamlit:setFrameHeight", { height: 560 });
+  </script>
+</body>
+</html>
