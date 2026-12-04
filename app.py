@@ -10,19 +10,15 @@ from map.view import label_map
 from places import (
     DEFAULT_CENTER,
     DEFAULT_ZOOM,
-    PlaceLookupError,
-    listen_pins,
     place_from_label,
     remember_place,
-    search_place,
-    set_favorite,
 )
 
 
 def main() -> None:
-    st.set_page_config(page_title="musiz-map", layout="centered", initial_sidebar_state="collapsed")
+    st.set_page_config(page_title="music-map", layout="centered", initial_sidebar_state="collapsed")
     _styles()
-    st.markdown("<div class='topbar'><p class='mark'>musiz-map</p></div>", unsafe_allow_html=True)
+    st.markdown("<div class='topbar'><p class='mark'>music-map</p></div>", unsafe_allow_html=True)
     _map_page()
 
 
@@ -36,11 +32,13 @@ def _styles() -> None:
             color: #1c2833;
         }
         header[data-testid="stHeader"], footer, [data-testid="stToolbar"], #MainMenu { display: none !important; }
-        .block-container { max-width: 760px; padding-top: 1.2rem; }
+        .block-container { max-width: 760px; padding-top: 1.2rem; padding-bottom: 6.4rem; }
         .stMarkdown .mark { margin: 0 0 0.8rem; color: #1b7fbf; font-size: 1.15rem; font-weight: 700; }
         .stMarkdown .section-title { margin: 0 0 0.6rem; color: #16324a; font-size: 1.2rem; font-weight: 700; }
         iframe {
             border: 1px solid #e3ebf3; border-radius: 24px;
+            height: calc(100vh - 11.5rem) !important;
+            min-height: 280px;
         }
         .stMarkdown .map-legend { display: flex; flex-wrap: wrap; gap: 0.45rem 0.85rem; margin: 0.35rem 0 0.2rem; }
         .stMarkdown .map-legend span { color: #5c6b7a; font-size: 0.82rem; font-weight: 700; }
@@ -60,6 +58,58 @@ def _styles() -> None:
         .stMarkdown .place-meta { margin: 0.25rem 0 0; color: #5c6b7a; font-size: 0.85rem; font-weight: 700; }
         .stMarkdown .place-kicker { margin: 0.7rem 0 0; color: #1b7fbf; font-size: 0.75rem; font-weight: 700; }
         .stMarkdown .place-song { margin: 0.15rem 0 0; color: #16324a; font-weight: 700; }
+        .st-key-dock {
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: min(760px, 100%);
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            border-top: 1px solid #e6edf3;
+            box-shadow: 0 -8px 24px rgba(22, 50, 74, 0.06);
+            padding: 0.15rem 0.85rem calc(0.2rem + env(safe-area-inset-bottom));
+        }
+        .st-key-dock button {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 0.12rem;
+            min-height: 3.35rem;
+            padding: 0.28rem 0.15rem 0.32rem !important;
+            border: 0 !important;
+            border-radius: 14px !important;
+            background: transparent !important;
+            color: #8b98a5 !important;
+            box-shadow: none !important;
+        }
+        .st-key-dock button p {
+            margin: 0; font-size: 0.62rem; font-weight: 700; line-height: 1.15;
+            white-space: normal; text-align: center;
+        }
+        .st-key-dock button::before {
+            content: "";
+            display: block;
+            width: 1.45rem;
+            height: 1.45rem;
+            background: currentColor;
+            -webkit-mask: var(--dock-icon) center / contain no-repeat;
+            mask: var(--dock-icon) center / contain no-repeat;
+        }
+        .st-key-dock_search { --dock-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10.5' cy='10.5' r='6.2' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cpath d='M15.2 15.2L20 20' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"); }
+        .st-key-dock_history { --dock-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cpath d='M12 7.2V12l3.2 2' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+        .st-key-dock_song { --dock-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 17.2V6.2l9-2v9.2' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='6.6' cy='17.2' r='2.5' fill='none' stroke='black' stroke-width='2.4'/%3E%3Ccircle cx='15.6' cy='15.2' r='2.5' fill='none' stroke='black' stroke-width='2.4'/%3E%3C/svg%3E"); }
+        .st-key-dock_recommend { --dock-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='3.4' fill='none' stroke='black' stroke-width='2.2'/%3E%3Cpath d='M12 2.8v2.2M12 19v2.2M2.8 12h2.2M19 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+        .st-key-dock button[data-testid="stBaseButton-primary"],
+        .st-key-dock button[data-testid="stBaseButton-primary"]:hover,
+        .st-key-dock button[data-testid="stBaseButton-primary"]:focus {
+            color: #1b7fbf !important;
+            background: transparent !important;
+        }
+        .st-key-dock button:hover,
+        .st-key-dock button:focus { color: #1b7fbf !important; background: transparent !important; }
         </style>
         """,
         unsafe_allow_html=True,
@@ -82,13 +132,6 @@ def _here() -> tuple[float, float] | None:
     return None
 
 
-def _focus(place) -> None:
-    st.session_state.map_center = (float(place["lat"]), float(place["lon"]))
-    st.session_state.map_zoom = 16.0
-    st.session_state.map_search = place
-    st.session_state.map_move = int(st.session_state.get("map_move") or 0) + 1
-
-
 def _return_here(here: tuple[float, float]) -> None:
     st.session_state.map_center = here
     st.session_state.map_zoom = 16.0
@@ -108,14 +151,12 @@ def _take_location_from_url(here: tuple[float, float] | None) -> None:
 
 
 def _map_page() -> None:
-    st.markdown("<p class='section-title'>マップ</p>", unsafe_allow_html=True)
     places = _places()
     focus = st.session_state.get("map_search")
     here = _here()
     _take_location_from_url(here)
     center = st.session_state.get("map_center") or DEFAULT_CENTER
     zoom = int(st.session_state.get("map_zoom") or DEFAULT_ZOOM)
-    st.caption("地図に書いてある名前を押すと、その場所が出ます。")
     pin = None
     if focus and focus.get("lat") is not None and focus.get("lon") is not None:
         pin = {"name": focus.get("name") or "", "lat": float(focus["lat"]), "lon": float(focus["lon"])}
@@ -140,54 +181,40 @@ def _map_page() -> None:
             st.session_state.map_search = place
             st.session_state.map_history = remember_place(places, place)
             st.rerun()
-    if here is not None:
-        st.caption("青い点が現在地です。")
-    elif st.session_state.get("loc_denied"):
+    if here is None and st.session_state.get("loc_denied"):
         st.caption("位置情報をオンにすると、現在地が表示されます。右下のボタンをもう一度押してください。")
     if focus and focus.get("name"):
         _show_place(focus)
 
-    search_tab, history_tab, song_tab = st.tabs(["検索", "履歴・お気に入り", "この場所の曲"])
-    with search_tab:
-        st.caption("地名で探すと、そこにピンが付きます。")
-        with st.form("place_search"):
-            query = st.text_input("場所", placeholder="豊洲、清澄白河、高尾山", label_visibility="collapsed")
-            submitted = st.form_submit_button("検索", type="primary")
-        if submitted and query.strip():
-            try:
-                found = search_place(query)
-            except PlaceLookupError:
-                st.info("場所を確認できませんでした。しばらくしてからもう一度検索してください。")
-            else:
-                if found is None:
-                    st.info("その場所は見つかりませんでした。")
-                else:
-                    _focus(found)
-                    st.session_state.map_history = remember_place(places, found)
+    _bottom_nav(_selected_tab())
+
+
+def _selected_tab() -> str:
+    tab = st.session_state.get("bottom_tab") or "search"
+    if tab not in {"search", "history", "song", "recommend"}:
+        return "search"
+    return tab
+
+
+def _bottom_nav(selected: str) -> None:
+    items = (
+        ("search", "検索"),
+        ("history", "履歴・お気に入り"),
+        ("song", "曲"),
+        ("recommend", "おすすめ"),
+    )
+    with st.container(key="dock"):
+        columns = st.columns(4, gap="small")
+        for column, (key, label) in zip(columns, items):
+            with column:
+                if st.button(
+                    label,
+                    key=f"dock_{key}",
+                    type="primary" if selected == key else "secondary",
+                    width="stretch",
+                ):
+                    st.session_state.bottom_tab = key
                     st.rerun()
-    with history_tab:
-        if not places:
-            st.caption("押した場所や検索した場所がここに残ります。")
-        for index, place in enumerate(places):
-            label = "お気に入りを外す" if place.get("favorite") else "お気に入り"
-            mark = "★ " if place.get("favorite") else ""
-            jump, save = st.columns([3, 2])
-            with jump:
-                if st.button(f"{mark}{place['name']}", key=f"map_go_{index}", width="stretch"):
-                    _focus(place)
-                    st.rerun()
-            with save:
-                if st.button(label, key=f"map_fav_{index}", width="stretch"):
-                    st.session_state.map_history = set_favorite(places, place, not place.get("favorite"))
-                    st.rerun()
-    with song_tab:
-        songs = listen_pins()
-        if focus and focus.get("song"):
-            songs = [focus] + [pin for pin in songs if pin["name"] != focus["name"]]
-        for pin in songs:
-            st.markdown(
-                f"**{html.escape(pin['name'])}** · {html.escape(pin['kind'])}  \n{html.escape(pin['song'])} / {html.escape(pin['artist'])}"
-            )
 
 
 def _show_place(place) -> None:

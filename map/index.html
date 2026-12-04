@@ -270,7 +270,6 @@
       window.__musizMap = map;
       window.__musizPick = pickLabel;
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
-      map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
       map.addControl(hereControl(), "bottom-right");
       map.on("load", () => {
         useJapaneseLabels();
