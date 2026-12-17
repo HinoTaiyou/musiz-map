@@ -210,28 +210,52 @@
       return note;
     }
 
+    function geoApi() {
+      try {
+        if (window.parent && window.parent.navigator && window.parent.navigator.geolocation) {
+          return window.parent.navigator.geolocation;
+        }
+      } catch (error) {}
+      return navigator.geolocation;
+    }
+
     function askHere(button) {
-      const geo = navigator.geolocation;
+      const geo = geoApi();
       if (!geo) {
         hereNote("このブラウザは位置情報に対応していません");
         return;
       }
       button.disabled = true;
       hereNote("位置を確認しています");
-      geo.getCurrentPosition((pos) => {
-        const top = window.parent || window;
-        const url = new URL(top.location.href);
-        url.searchParams.set("lat", String(pos.coords.latitude));
-        url.searchParams.set("lon", String(pos.coords.longitude));
-        url.searchParams.set("goto", "1");
-        url.searchParams.delete("loc");
-        top.location.assign(url.toString());
-      }, (err) => {
+      let settled = false;
+      const finish = (text) => {
+        if (settled) return;
+        settled = true;
         button.disabled = false;
-        hereNote(err && err.code === 1
+        if (text) hereNote(text);
+        else {
+          const note = document.getElementById("here-note");
+          if (note) note.remove();
+        }
+      };
+      const timer = setTimeout(() => finish("位置が取れません。ブラウザの位置情報を許可してください"), 8000);
+      geo.getCurrentPosition((pos) => {
+        clearTimeout(timer);
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        if (map) map.flyTo({ center: [lon, lat], zoom: 16 });
+        clickSerial += 1;
+        send("streamlit:setComponentValue", {
+          dataType: "json",
+          value: { id: clickSerial, kind: "here", lat: lat, lon: lon }
+        });
+        finish("");
+      }, (err) => {
+        clearTimeout(timer);
+        finish(err && err.code === 1
           ? "位置情報の許可が必要です"
           : "位置が取れません。SafariかChromeで開いて、許可してください");
-      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+      }, { enableHighAccuracy: false, timeout: 7000, maximumAge: 60000 });
     }
 
     function hereControl() {

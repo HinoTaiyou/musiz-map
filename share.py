@@ -200,6 +200,24 @@ def decline_friend(username: str, requester: str) -> bool:
         return cursor.rowcount == 1
 
 
+def remove_friend(username: str, other: str) -> bool:
+    """友達関係を消す。申請中の列は残す。"""
+    username = username.strip()
+    other = other.strip()
+    if not username or not other or username == other:
+        return False
+    with _connect() as conn:
+        cursor = conn.execute(
+            """
+            DELETE FROM friends
+            WHERE status = 'accepted'
+              AND ((requester = ? AND addressee = ?) OR (requester = ? AND addressee = ?))
+            """,
+            (username, other, other, username),
+        )
+        return cursor.rowcount == 1
+
+
 def friend_names(username: str) -> list[str]:
     with _connect() as conn:
         rows = conn.execute(

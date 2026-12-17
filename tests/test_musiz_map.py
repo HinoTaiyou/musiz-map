@@ -401,6 +401,9 @@ class ShareTest(unittest.TestCase):
         self.assertEqual(share.request_friend("kei", "aoi"), "accepted")
         self.assertEqual(share.friend_names("aoi"), ["kei"])
         self.assertEqual(share.friend_names("kei"), ["aoi"])
+        self.assertTrue(share.remove_friend("aoi", "kei"))
+        self.assertEqual(share.friend_names("aoi"), [])
+        self.assertEqual(share.friend_names("kei"), [])
         self.assertTrue(share.decline_friend("kei", "aoi") is False)
 
     def test_a_declined_request_can_be_sent_again(self):

@@ -1,7 +1,0 @@
-services:
-  - type: web
-    name: musiz-map
-    runtime: python
-    plan: free
-    buildCommand: pip install -r requirements-web.txt
-    startCommand: python site.py
