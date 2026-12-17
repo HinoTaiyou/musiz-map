@@ -10,8 +10,6 @@ import sqlite3
 from datetime import datetime
 from typing import Any
 
-import login
-
 
 def init_share_db() -> None:
     with _connect() as conn:
@@ -43,6 +41,14 @@ def init_share_db() -> None:
             )
             """
         )
+
+
+def _connect() -> sqlite3.Connection:
+    import login
+
+    conn = sqlite3.connect(login.DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
 
 
 def save_listen(username: str, place: dict[str, Any]) -> dict[str, Any] | None:
@@ -250,12 +256,6 @@ def friend_listens(username: str) -> list[dict[str, Any]]:
             (username, username),
         ).fetchall()
     return [_listen(row) for row in rows]
-
-
-def _connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(login.DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
 
 
 def _now() -> str:
