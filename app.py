@@ -10,8 +10,11 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 _MUSIC = Path(__file__).resolve().parent.parent / "music_playlist"
-if _MUSIC.is_dir() and str(_MUSIC) not in sys.path:
-    sys.path.append(str(_MUSIC))
+if (_MUSIC / "music").is_dir():
+    _music_path = str(_MUSIC)
+    if _music_path in sys.path:
+        sys.path.remove(_music_path)
+    sys.path.insert(0, _music_path)
 
 from login import chosen_genres, current_user, get_user_profile, render_auth, render_logout, render_profile
 from map.view import label_map

@@ -1,0 +1,116 @@
+# 担当：D2（形式）／例の曲：音楽×地図の接続　このファイルの役割：曲データ。「#」で始まる行はコメントとして読み飛ばされる。形式は music/README.md を参照
+# TODO(D2): 曲を約100曲に増やす。ヒント：YouTube の URL の「v=」の後ろ11文字が youtube_id。ムードタグなどは「|」区切り
+# moods=ムードタグ / seasons=季節（春・夏・秋・冬）か月（7|8 など）/ times=時間帯（朝・昼・夕方・夜）/ scenes=合う場所の種類（rules.json の place_type と同じ名前）/ places=ゆかりの地（landmarks.csv の name）/ weathers=特に合う天気（雨・雪 など。晴れは多くの曲に当てはまるので書かない）/ genres=ジャンル（登録画面の「好きなジャンル」と同じ名前。J-POP|ロック など）。どれも空欄可
+id,title,artist,youtube_id,moods,seasons,times,scenes,places,weathers,genres
+s001,真夏の果実,サザンオールスターズ,,ノスタルジック|しっとり,7|8,夕方|夜,海・川沿い,湘南|茅ヶ崎|稲村ヶ崎,,J-POP|ロック
+s002,希望の轍,サザンオールスターズ,,開放的|アップテンポ,夏,昼,海・川沿い,湘南|茅ヶ崎,,J-POP|ロック
+s003,江ノ島エスカー,ASIAN KUNG-FU GENERATION,,アップテンポ|開放的,,昼,海・川沿い,江ノ島,,ロック
+s004,シーズン・イン・ザ・サン,TUBE,,開放的|アップテンポ,夏,昼,海・川沿い,,,J-POP|ロック
+s005,少年時代,井上陽水,,ノスタルジック|穏やか,8|9,夕方,公園・自然,,,J-POP
+s006,夏祭り,Whiteberry,,ノスタルジック|アップテンポ,7|8,夜,神社・寺・史跡,,,J-POP|ロック
+s007,さくら（独唱）,森山直太朗,,しっとり|ノスタルジック,3|4,昼,公園・自然,,,J-POP
+s008,雪の華,中島美嘉,,しっとり,冬,夜,,,雪,J-POP
+s009,丸ノ内サディスティック,椎名林檎,,アップテンポ,,夜,駅・繁華街,丸の内,,ロック|J-POP
+s010,夜に駆ける,YOASOBI,,アップテンポ,,夜,駅・繁華街,,,J-POP
+s011,千本桜,和楽器バンド,,和風|アップテンポ,春,,神社・寺・史跡,,,ロック|アニソン / ボカロ
+s012,風になる,つじあやの,,穏やか|開放的,春|夏,昼,公園・自然,,,J-POP|アニソン / ボカロ
+s013,Rain,秦基博,,しっとり,6,夜,,,雨,J-POP
+s014,湘南 My Love,TUBE,,開放的|アップテンポ,夏,昼|夕方,海・川沿い,湘南,,J-POP|ロック
+s015,江の島シーキャンドル,TUBE,,ノスタルジック|しっとり,夏,夜,海・川沿い,江ノ島,,J-POP
+s016,鎌倉物語,サザンオールスターズ,,しっとり|ノスタルジック,,夕方,神社・寺・史跡|海・川沿い,鎌倉,,J-POP|ロック
+s017,チャコの海岸物語,サザンオールスターズ,,開放的|ノスタルジック,夏,昼,海・川沿い,湘南,,J-POP|ロック
+s018,ブルー・ライト・ヨコハマ,いしだあゆみ,,ノスタルジック|しっとり,,夜,海・川沿い|駅・繁華街,横浜,,J-POP
+s019,よこはま・たそがれ,五木ひろし,,ノスタルジック|しっとり,,夕方,海・川沿い,横浜,,J-POP
+s020,歌舞伎町の女王,椎名林檎,,アップテンポ,,夜,駅・繁華街,新宿,,ロック|J-POP
+s021,京都の恋,渚ゆう子,,しっとり|和風,,夕方,神社・寺・史跡,京都,,J-POP
+s022,女ひとり,デューク・エイセス,,和風|穏やか,秋,昼,神社・寺・史跡,京都,,J-POP
+s023,大阪LOVER,DREAMS COME TRUE,,アップテンポ|開放的,,夜,駅・繁華街,大阪,,J-POP
+s024,大阪で生まれた女,BORO,,ノスタルジック|しっとり,,夜,駅・繁華街,大阪,,J-POP|ロック
+s025,島唄,THE BOOM,,ノスタルジック|和風,夏,夕方,海・川沿い,沖縄,,J-POP|ロック
+s026,涙そうそう,夏川りみ,,しっとり|ノスタルジック,,夕方,海・川沿い,沖縄,,J-POP
+s027,春よ、来い,松任谷由実,,しっとり|穏やか,3|4,朝|昼,公園・自然,,,J-POP
+s028,チェリー,スピッツ,,開放的|アップテンポ,春,昼,公園・自然,,,ロック|J-POP
+s029,桜,コブクロ,,しっとり|ノスタルジック,3|4,夕方,公園・自然,,,J-POP
+s030,夏色,ゆず,,開放的|アップテンポ,夏,夕方,海・川沿い,,,J-POP
+s031,若者のすべて,フジファブリック,,ノスタルジック|しっとり,8|9,夕方|夜,海・川沿い|公園・自然,,,ロック
+s032,打上花火,DAOKO × 米津玄師,,しっとり|ノスタルジック,7|8,夜,海・川沿い,,,J-POP|アニソン / ボカロ
+s033,秋桜,山口百恵,,しっとり|ノスタルジック,9|10,昼,公園・自然,,,J-POP
+s034,楓,スピッツ,,しっとり|ノスタルジック,秋,夕方,公園・自然,,,ロック|J-POP
+s035,クリスマス・イブ,山下達郎,,しっとり|ノスタルジック,12|12/24|12/25,夜,駅・繁華街,,雪|雨,J-POP
+s036,恋人がサンタクロース,松任谷由実,,アップテンポ|開放的,12|12/24|12/25,夜,駅・繁華街,,,J-POP
+s037,粉雪,レミオロメン,,しっとり,冬,夜,,,雪,ロック|J-POP
+s038,白い恋人達,桑田佳祐,,しっとり|ノスタルジック,冬,夜,,,雪,J-POP|ロック
+s039,駅,竹内まりや,,しっとり|ノスタルジック,,夜,駅・繁華街,,,J-POP
+s040,にじいろ,絢香,,穏やか|開放的,,朝,公園・自然,,,J-POP
+s041,アイデア,星野源,,アップテンポ|開放的,,朝,駅・繁華街,,,J-POP
+s042,ありがとう,いきものがかり,,穏やか|開放的,,朝,公園・自然,,,J-POP
+s043,川の流れのように,美空ひばり,,穏やか|ノスタルジック,,夕方,海・川沿い,,,J-POP
+s044,茜色の夕日,フジファブリック,,ノスタルジック|しっとり,秋,夕方,公園・自然,,,ロック
+s045,海の声,浦島太郎（桐谷健太）,,穏やか|ノスタルジック,夏,夕方,海・川沿い,,,J-POP
+s046,波乗りジョニー,桑田佳祐,,開放的|アップテンポ,夏,昼,海・川沿い,,,J-POP|ロック
+s047,東京フラッシュ,Vaundy,,アップテンポ,,夜,駅・繁華街,,,J-POP
+s048,白日,King Gnu,,しっとり,冬,夜,駅・繁華街,,雪,J-POP|ロック
+s049,晴れたらいいね,DREAMS COME TRUE,,開放的|アップテンポ,,朝|昼,公園・自然,,,J-POP
+s050,雨のち晴レルヤ,ゆず,,穏やか|開放的,,朝,,,雨,J-POP
+s051,いつも何度でも,木村弓,,穏やか|和風,,夕方|夜,公園・自然,,,J-POP|アニソン / ボカロ
+s052,ひまわりの約束,秦基博,,穏やか,夏,昼,公園・自然,,,J-POP|アニソン / ボカロ
+s053,Here Comes the Sun,The Beatles,,穏やか|開放的,春,朝,公園・自然,,,洋楽ポップス
+s054,Don't Stop Me Now,Queen,,アップテンポ|開放的,,昼,駅・繁華街,,,洋楽ポップス|ロック
+s055,Riptide,Vance Joy,,開放的|穏やか,夏,夕方,海・川沿い,,,洋楽ポップス
+s056,Happy,Pharrell Williams,,アップテンポ|開放的,,朝|昼,,,,洋楽ポップス
+s057,Someone Like You,Adele,,しっとり,,夜,,,雨,洋楽ポップス
+s058,Fix You,Coldplay,,しっとり|穏やか,,夜,,,,洋楽ポップス|ロック
+s059,Shape of You,Ed Sheeran,,アップテンポ,,夜,駅・繁華街,,,洋楽ポップス
+s060,All I Want for Christmas Is You,Mariah Carey,,アップテンポ|開放的,12|12/24|12/25,夜,駅・繁華街,,,洋楽ポップス
+s061,Summer of '69,Bryan Adams,,開放的|ノスタルジック,夏,夕方,海・川沿い,,,洋楽ポップス|ロック
+s062,Sunday Morning,Maroon 5,,穏やか,,朝,,,,洋楽ポップス
+s063,Dynamite,BTS,,アップテンポ|開放的,夏,昼,,,,K-POP
+s064,Butter,BTS,,アップテンポ|開放的,夏,昼,,,,K-POP
+s065,Spring Day,BTS,,しっとり|ノスタルジック,冬|春,,,,,K-POP
+s066,Love Dive,IVE,,アップテンポ,,夜,駅・繁華街,,,K-POP
+s067,Next Level,aespa,,アップテンポ,,夜,駅・繁華街,,,K-POP
+s068,How You Like That,BLACKPINK,,アップテンポ,,夜,駅・繁華街,,,K-POP
+s069,Gangnam Style,PSY,,アップテンポ|開放的,夏,昼,駅・繁華街,,,K-POP
+s070,FANTASTIC BABY,BIGBANG,,アップテンポ,,夜,駅・繁華街,,,K-POP
+s071,Cheer Up,TWICE,,アップテンポ|開放的,,昼,,,,K-POP
+s072,Through the Night,IU,,しっとり|穏やか,,夜,,,,K-POP
+s073,Fly Me to the Moon,Frank Sinatra,,しっとり|穏やか,,夜,,,,ジャズ
+s074,Take Five,The Dave Brubeck Quartet,,穏やか,,夜,駅・繁華街,,,ジャズ
+s075,What a Wonderful World,Louis Armstrong,,穏やか|ノスタルジック,,朝,公園・自然,,,ジャズ
+s076,The Girl from Ipanema,Stan Getz & João Gilberto,,穏やか|開放的,夏,夕方,海・川沿い,,,ジャズ
+s077,My Funny Valentine,Chet Baker,,しっとり,,夜,,,,ジャズ
+s078,Autumn Leaves,Bill Evans Trio,,しっとり|ノスタルジック,秋,夕方,,,,ジャズ
+s079,Moon River,Andy Williams,,しっとり|ノスタルジック,,夜,,,,ジャズ|洋楽ポップス
+s080,Summertime,Ella Fitzgerald & Louis Armstrong,,しっとり|穏やか,夏,夜,,,,ジャズ
+s081,L-O-V-E,Nat King Cole,,穏やか|開放的,,昼,,,,ジャズ
+s082,"Sing, Sing, Sing",Benny Goodman,,アップテンポ,,夜,駅・繁華街,,,ジャズ
+s083,Clair de Lune,Claude Debussy,,しっとり|穏やか,,夜,,,,クラシック
+s084,Gymnopédie No.1,Erik Satie,,穏やか|しっとり,,,,,雨,クラシック
+s085,Canon in D,Johann Pachelbel,,穏やか,,朝,,,,クラシック
+s086,The Four Seasons: Spring,Antonio Vivaldi,,開放的|アップテンポ,春,朝,公園・自然,,,クラシック
+s087,The Four Seasons: Winter,Antonio Vivaldi,,しっとり|アップテンポ,冬,,,,雪,クラシック
+s088,Moonlight Sonata,Ludwig van Beethoven,,しっとり,,夜,,,,クラシック
+s089,Für Elise,Ludwig van Beethoven,,穏やか,,昼,,,,クラシック
+s090,Nocturne Op.9 No.2,Frédéric Chopin,,しっとり,,夜,,,,クラシック
+s091,Prelude Op.28 No.15 (Raindrop),Frédéric Chopin,,しっとり,,,,,雨,クラシック
+s092,Air on the G String,Johann Sebastian Bach,,穏やか,,朝|昼,,,,クラシック
+s093,Lose Yourself,Eminem,,アップテンポ,,夜,駅・繁華街,,,ヒップホップ / R&B
+s094,Empire State of Mind,JAY-Z & Alicia Keys,,開放的|アップテンポ,,夜,駅・繁華街,,,ヒップホップ / R&B
+s095,California Love,2Pac,,開放的|アップテンポ,夏,昼,海・川沿い,,,ヒップホップ / R&B
+s096,Hey Ya!,OutKast,,アップテンポ|開放的,,昼,,,,ヒップホップ / R&B
+s097,Crazy in Love,Beyoncé,,アップテンポ,,夜,駅・繁華街,,,ヒップホップ / R&B
+s098,No Scrubs,TLC,,アップテンポ,,夜,,,,ヒップホップ / R&B
+s099,Ordinary People,John Legend,,しっとり|穏やか,,夜,,,,ヒップホップ / R&B
+s100,Redbone,Childish Gambino,,しっとり|穏やか,,夜,,,,ヒップホップ / R&B
+s101,Juicy,The Notorious B.I.G.,,ノスタルジック|穏やか,,,,,,ヒップホップ / R&B
+s102,Stay with Me,Sam Smith,,しっとり,,夜,,,雨,ヒップホップ / R&B|洋楽ポップス
+s103,Wake Me Up,Avicii,,開放的|アップテンポ,夏,昼,公園・自然,,,EDM / エレクトロ
+s104,Levels,Avicii,,アップテンポ,,夜,駅・繁華街,,,EDM / エレクトロ
+s105,Titanium,David Guetta feat. Sia,,アップテンポ|開放的,,夜,,,,EDM / エレクトロ
+s106,Animals,Martin Garrix,,アップテンポ,,夜,駅・繁華街,,,EDM / エレクトロ
+s107,Clarity,Zedd feat. Foxes,,開放的|しっとり,,夜,,,,EDM / エレクトロ
+s108,Lean On,Major Lazer & DJ Snake,,開放的|アップテンポ,夏,夜,,,,EDM / エレクトロ
+s109,Strobe,deadmau5,,しっとり|穏やか,,夜,,,,EDM / エレクトロ
+s110,One More Time,Daft Punk,,アップテンポ|開放的,,夜,,,,EDM / エレクトロ
+s111,Get Lucky,Daft Punk,,開放的|アップテンポ,夏,夜,,,,EDM / エレクトロ
+s112,Blinding Lights,The Weeknd,,アップテンポ|ノスタルジック,,夜,駅・繁華街,,,EDM / エレクトロ|ヒップホップ / R&B
