@@ -7,7 +7,10 @@ import json
 import sqlite3
 from pathlib import Path
 
-import streamlit as st
+try:
+    import streamlit as st
+except ImportError:
+    st = None
 
 DB_PATH = Path(__file__).resolve().parent / "music_app.db"
 

@@ -5,9 +5,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
-import folium
 import requests
-from folium.utilities import JsCode
 
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
@@ -708,8 +706,10 @@ def _same_place(left: dict[str, Any], right: dict[str, Any]) -> bool:
         return False
 
 
-def build_map(center: tuple[float, float], zoom: float) -> folium.Map:
+def build_map(center: tuple[float, float], zoom: float):
     """曲の点だけを描く。押したピンは別に足して、地図の位置が戻らないようにする。"""
+    import folium
+
     canvas = folium.Map(
         location=[float(center[0]), float(center[1])],
         zoom_start=int(zoom),
@@ -739,20 +739,25 @@ def build_map(center: tuple[float, float], zoom: float) -> folium.Map:
     return canvas
 
 
-_LABEL_PLACE = JsCode(
-    """
-    function(feature, layer) {
-      var name = (feature.properties && feature.properties.name) || '';
-      if (name) {
-        layer.bindTooltip(name, {permanent: true, direction: 'top', offset: [0, -10], className: 'place-label', sticky: false});
-      }
-    }
-    """
-)
+def _label_place():
+    from folium.utilities import JsCode
+
+    return JsCode(
+        """
+        function(feature, layer) {
+          var name = (feature.properties && feature.properties.name) || '';
+          if (name) {
+            layer.bindTooltip(name, {permanent: true, direction: 'top', offset: [0, -10], className: 'place-label', sticky: false});
+          }
+        }
+        """
+    )
 
 
-def _dropped_pin(place: dict[str, Any]) -> folium.Marker:
+def _dropped_pin(place: dict[str, Any]):
     """画像を読み込まなくても見えるピン。押した場所にこれを出す。"""
+    import folium
+
     name = str(place.get("name") or "履歴")
     icon = folium.DivIcon(
         icon_size=(28, 28),
@@ -770,7 +775,9 @@ def _dropped_pin(place: dict[str, Any]) -> folium.Marker:
     )
 
 
-def _named_layer(places: list[dict[str, Any]]) -> folium.GeoJson:
+def _named_layer(places: list[dict[str, Any]]):
+    import folium
+
     features = []
     for index, place in enumerate(places):
         red, green, blue = KIND_COLOR.get(str(place.get("kind")), [22, 50, 74])
@@ -797,7 +804,7 @@ def _named_layer(places: list[dict[str, Any]]) -> folium.GeoJson:
             "fillOpacity": 1,
             "radius": 8,
         },
-        on_each_feature=_LABEL_PLACE,
+        on_each_feature=_label_place(),
         control=False,
         show=True,
     )
@@ -808,8 +815,10 @@ def pin_layer(
     here: tuple[float, float] | None,
     places: list[dict[str, Any]] | None = None,
     named: list[dict[str, Any]] | None = None,
-) -> folium.FeatureGroup | None:
+):
     """場所の名前、押したピン、お気に入り、現在地。地図本体とは別に足す。"""
+    import folium
+
     group = folium.FeatureGroup(name="pins")
     added = False
     if named:
