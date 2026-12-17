@@ -177,6 +177,19 @@
         dot.style.cssText = "width:10px;height:10px;border-radius:99px;background:#1b7fbf;border:2px solid #fff;";
         extras.push(new maplibregl.Marker({ element: dot }).setLngLat([Number(place.lon), Number(place.lat)]).addTo(map));
       });
+      (args.shares || []).forEach((place) => {
+        if (place.lat == null || place.lon == null) return;
+        const dot = document.createElement("div");
+        dot.style.cssText = "width:12px;height:12px;border-radius:99px;background:#a84e7a;border:2px solid #fff;cursor:pointer;";
+        const song = place.song && place.artist ? place.song + " / " + place.artist : (place.song || "");
+        const line = [place.username || "", place.name || "", song].filter(Boolean).join(" · ");
+        extras.push(
+          new maplibregl.Marker({ element: dot })
+            .setLngLat([Number(place.lon), Number(place.lat)])
+            .setPopup(new maplibregl.Popup({ offset: 16, closeButton: false }).setText(line))
+            .addTo(map)
+        );
+      });
       if (args.here && args.here.lat != null) {
         const here = document.createElement("div");
         here.className = "here-mark";

@@ -120,7 +120,7 @@ def place_for_click(lat: float, lon: float, payload: dict[str, Any] | None) -> d
     place = place_from_reverse(payload, lat, lon)
     if place is not None:
         return place
-    return {"name": "選んだ場所", "lat": float(lat), "lon": float(lon)}
+    return {"name": "履歴", "lat": float(lat), "lon": float(lon)}
 
 
 def _reverse_label(payload: dict[str, Any] | None) -> str:
@@ -291,7 +291,7 @@ def place_from_photon(payload: dict[str, Any] | None, lat: float, lon: float) ->
     """Photon の逆引きから、押した座標のまま場所名と種類を取る。"""
     lat = float(lat)
     lon = float(lon)
-    blank = {"name": "選んだ場所", "lat": lat, "lon": lon}
+    blank = {"name": "履歴", "lat": lat, "lon": lon}
     features = payload.get("features") if isinstance(payload, dict) else None
     if not isinstance(features, list) or not features or not isinstance(features[0], dict):
         return blank
@@ -520,6 +520,62 @@ def pick_preview(results: list[dict[str, Any]], song: str, artist: str) -> str |
     return None
 
 
+def tracks_from_itunes(results: list[dict[str, Any]], limit: int = 4) -> list[dict[str, Any]]:
+    """試聴できる曲だけを、曲名とアーティストの重複なしで返す。"""
+    tracks = []
+    seen: set[tuple[str, str]] = set()
+    for item in results:
+        if not isinstance(item, dict):
+            continue
+        song = str(item.get("trackName") or "").strip()
+        artist = str(item.get("artistName") or "").strip()
+        preview = str(item.get("previewUrl") or "")
+        if not song or not artist or not preview:
+            continue
+        key = (song.casefold(), artist.casefold())
+        if key in seen:
+            continue
+        seen.add(key)
+        tracks.append(
+            {
+                "song": song,
+                "artist": artist,
+                "preview": preview,
+                "genre": str(item.get("primaryGenreName") or ""),
+            }
+        )
+        if len(tracks) >= limit:
+            break
+    return tracks
+
+
+def songs_for_genre(genre: str, limit: int = 4, timeout: float = 8) -> list[dict[str, Any]]:
+    """ジャンル名で iTunes を探し、試聴できる曲を返す。失敗したら空。"""
+    text = genre.strip()
+    if not text:
+        return []
+    try:
+        response = requests.get(
+            ITUNES_URL,
+            params={
+                "term": text,
+                "country": "JP",
+                "media": "music",
+                "entity": "song",
+                "limit": max(limit, 8),
+            },
+            timeout=timeout,
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except (requests.RequestException, ValueError):
+        return []
+    results = payload.get("results") if isinstance(payload, dict) else None
+    if not isinstance(results, list):
+        return []
+    return tracks_from_itunes(results, limit)
+
+
 def fetch_preview(song: str, artist: str, timeout: float = 8) -> str | None:
     try:
         response = requests.get(
@@ -697,7 +753,7 @@ _LABEL_PLACE = JsCode(
 
 def _dropped_pin(place: dict[str, Any]) -> folium.Marker:
     """画像を読み込まなくても見えるピン。押した場所にこれを出す。"""
-    name = str(place.get("name") or "選んだ場所")
+    name = str(place.get("name") or "履歴")
     icon = folium.DivIcon(
         icon_size=(28, 28),
         icon_anchor=(14, 26),

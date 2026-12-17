@@ -1,5 +1,10 @@
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
+import login
+import share
 from places import (
     KIND_COLOR,
     build_map,
@@ -17,6 +22,7 @@ from places import (
     place_named,
     places_from_rows,
     pick_preview,
+    tracks_from_itunes,
     remember_place,
     selected_pin,
     set_favorite,
@@ -301,3 +307,104 @@ class NearbyPlaceTest(unittest.TestCase):
         ]
         self.assertEqual(pick_preview(results, "SPARKLE", "山下達郎"), "https://example.test/right.m4a")
         self.assertIsNone(pick_preview(results[:1], "SPARKLE", "山下達郎"))
+
+    def test_itunes_rows_keep_previewable_songs_only(self):
+        results = [
+            {"trackName": "色彩都市", "artistName": "大貫妙子", "previewUrl": "https://example.test/a.m4a", "primaryGenreName": "J-Pop"},
+            {"trackName": "色彩都市", "artistName": "大貫妙子", "previewUrl": "https://example.test/dup.m4a"},
+            {"trackName": "試聴なし", "artistName": "誰か", "previewUrl": ""},
+            "broken",
+        ]
+        tracks = tracks_from_itunes(results, limit=4)
+        self.assertEqual(len(tracks), 1)
+        self.assertEqual(tracks[0]["song"], "色彩都市")
+        self.assertEqual(tracks[0]["genre"], "J-Pop")
+
+
+class UserAccountTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.patch = patch.object(login, "DB_PATH", Path(self.tmp.name) / "users.db")
+        self.patch.start()
+        login.init_db()
+
+    def tearDown(self):
+        self.patch.stop()
+        self.tmp.cleanup()
+
+    def test_signup_login_and_saved_genres(self):
+        self.assertTrue(login.create_user("aoi", "secret"))
+        self.assertFalse(login.create_user("aoi", "other"))
+        self.assertTrue(login.verify_user("aoi", "secret"))
+        self.assertFalse(login.verify_user("aoi", "nope"))
+        self.assertIsNone(login.get_user_profile("aoi"))
+        login.update_user_profile("aoi", "女性", "20代", ["J-POP", "K-POP"])
+        profile = login.get_user_profile("aoi")
+        self.assertEqual(profile["genres"], ["J-POP", "K-POP"])
+        self.assertEqual(profile["age_group"], "20代")
+
+
+class ShareTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.patch = patch.object(login, "DB_PATH", Path(self.tmp.name) / "users.db")
+        self.patch.start()
+        login.init_db()
+        login.create_user("aoi", "secret")
+        login.create_user("kei", "secret")
+        self.toyosu = {
+            "name": "豊洲",
+            "lat": 35.6545,
+            "lon": 139.7964,
+            "kind": "海辺",
+            "song": "海を見ていた午後",
+            "artist": "荒井由実",
+        }
+
+    def tearDown(self):
+        self.patch.stop()
+        self.tmp.cleanup()
+
+    def test_a_listen_is_private_until_the_owner_shares_it(self):
+        saved = share.save_listen("aoi", self.toyosu)
+        self.assertIsNotNone(saved)
+        self.assertFalse(saved["shared"])
+        again = share.save_listen("aoi", {**self.toyosu, "name": "豊洲駅", "lat": 35.65451})
+        self.assertEqual(again["id"], saved["id"])
+        self.assertEqual(len(share.my_listens("aoi")), 1)
+        self.assertIsNone(share.save_listen("aoi", {"name": "豊洲", "lat": 35.65, "lon": 139.79}))
+        self.assertFalse(share.share_listen("kei", saved["id"], True))
+        self.assertTrue(share.share_listen("aoi", saved["id"], True))
+        self.assertTrue(share.my_listens("aoi")[0]["shared"])
+        self.assertNotIn("gender", share.my_listens("aoi")[0])
+
+    def test_only_accepted_friends_see_a_shared_listen(self):
+        saved = share.save_listen("aoi", self.toyosu)
+        share.share_listen("aoi", saved["id"], True)
+        self.assertEqual(share.request_friend("kei", "aoi"), "sent")
+        self.assertEqual(share.incoming_requests("aoi"), ["kei"])
+        self.assertEqual(share.outgoing_requests("kei"), ["aoi"])
+        self.assertEqual(share.friend_listens("kei"), [])
+        self.assertTrue(share.accept_friend("aoi", "kei"))
+        seen = share.friend_listens("kei")
+        self.assertEqual(seen[0]["song"], "海を見ていた午後")
+        self.assertEqual(seen[0]["username"], "aoi")
+        self.assertNotIn("gender", seen[0])
+        share.share_listen("aoi", saved["id"], False)
+        self.assertEqual(share.friend_listens("kei"), [])
+
+    def test_a_returned_request_becomes_a_friendship(self):
+        self.assertEqual(share.request_friend("aoi", "aoi"), "self")
+        self.assertEqual(share.request_friend("aoi", "nobody"), "missing")
+        self.assertEqual(share.request_friend("aoi", "kei"), "sent")
+        self.assertEqual(share.request_friend("aoi", "kei"), "already")
+        self.assertEqual(share.request_friend("kei", "aoi"), "accepted")
+        self.assertEqual(share.friend_names("aoi"), ["kei"])
+        self.assertEqual(share.friend_names("kei"), ["aoi"])
+        self.assertTrue(share.decline_friend("kei", "aoi") is False)
+
+    def test_a_declined_request_can_be_sent_again(self):
+        share.request_friend("aoi", "kei")
+        self.assertTrue(share.decline_friend("kei", "aoi"))
+        self.assertEqual(share.incoming_requests("kei"), [])
+        self.assertEqual(share.request_friend("aoi", "kei"), "sent")

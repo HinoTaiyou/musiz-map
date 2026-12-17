@@ -21,6 +21,7 @@ def label_map(
     move: int,
     pin: dict[str, Any] | None,
     favorites: list[dict[str, Any]] | None = None,
+    shares: list[dict[str, Any]] | None = None,
     here: dict[str, float] | None = None,
     height: int = 560,
 ) -> dict[str, Any] | None:
@@ -31,6 +32,7 @@ def label_map(
         move=int(move),
         pin=pin,
         favorites=list(favorites or []),
+        shares=list(shares or []),
         here=here,
         height=int(height),
         default=None,
